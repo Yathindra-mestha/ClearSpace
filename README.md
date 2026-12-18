@@ -4,7 +4,7 @@ ClearSpace is a Windows desktop tool for reviewing temporary files and app cache
 
 ## Download and run
 
-Download [ClearSpace.exe](dist/v10/ClearSpace.exe). The app requires the .NET 8 Desktop Runtime for Windows x64.
+Download [ClearSpace.exe](dist/v11/ClearSpace.exe). The app requires the .NET 8 Desktop Runtime for Windows x64.
 
 1. Open ClearSpace.
 2. Choose **Scan Junk**, **Old files**, or **Duplicates**.
@@ -27,7 +27,7 @@ Open **Schedule & settings** to turn on a daily or weekly cleanup. Scheduled cle
 Requirements: Windows x64 and .NET 8 SDK.
 
 ```powershell
-dotnet publish src/ClearSpace.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:EnableSingleFileAnalyzer=false -o dist/v10 --source .
+dotnet publish src/ClearSpace.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:EnableSingleFileAnalyzer=false -o dist/v11 --source .
 ```
 
 The icon source is in `src/Assets/Mark.xaml`. Rebuild its ICO with:
@@ -41,7 +41,7 @@ powershell.exe -NoProfile -STA -File src/Assets/BuildIcon.ps1
 - `src/MainWindow.xaml` and `src/MainWindow.xaml.cs` contain the interface.
 - `src/Core` contains file scanning, cleanup, and scheduling.
 - `src/Assets` contains the app icon and its source.
-- `dist/v10/ClearSpace.exe` is the current Windows x64 build.
+- `dist/v11/ClearSpace.exe` is the current Windows x64 build.
 
 ## Safety notes
 

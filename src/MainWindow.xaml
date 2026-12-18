@@ -17,8 +17,16 @@
         <Button Content="Tools  ▾" Click="OpenTools">
           <Button.ContextMenu>
             <ContextMenu Background="#292E36" Foreground="#EEF1F5" BorderBrush="#414853" BorderThickness="1" Padding="4">
+              <!-- The Windows theme draws its icon strip on the menu itself. -->
+              <ContextMenu.Template>
+                <ControlTemplate TargetType="{x:Type ContextMenu}">
+                  <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                    <ItemsPresenter/>
+                  </Border>
+                </ControlTemplate>
+              </ContextMenu.Template>
               <ContextMenu.Resources>
-                <!-- A compact template avoids WPF's default blank icon/check gutter. -->
                 <Style TargetType="{x:Type MenuItem}">
                   <Setter Property="Foreground" Value="#EEF1F5"/>
                   <Setter Property="Background" Value="Transparent"/>
@@ -41,15 +49,16 @@
                     </Setter.Value>
                   </Setter>
                 </Style>
-                <Style TargetType="{x:Type Separator}">
-                  <Setter Property="Margin" Value="6,3"/>
-                  <Setter Property="Background" Value="#414853"/>
-                  <Setter Property="Height" Value="1"/>
-                </Style>
               </ContextMenu.Resources>
               <MenuItem Header="Open Recycle Bin" Click="Bin"/>
               <MenuItem Header="Empty Recycle Bin…" Click="EmptyBin"/>
-              <Separator/>
+              <Separator>
+                <Separator.Template>
+                  <ControlTemplate TargetType="{x:Type Separator}">
+                    <Border Background="#414853" Height="1" Margin="10,3"/>
+                  </ControlTemplate>
+                </Separator.Template>
+              </Separator>
               <MenuItem Header="Windows Update cleanup" Click="Updates"/>
             </ContextMenu>
           </Button.ContextMenu>
