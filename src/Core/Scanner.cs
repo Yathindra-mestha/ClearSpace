@@ -151,7 +151,7 @@ class Scanner(CancellationToken token = default)
         Add("User temp • %temp%", temp, Combine(Local,"Temp"), 7, "temp");
         Add("Windows temp", temp, Combine(Windows,"Temp"), 7, "temp");
         if (prefetch) Add("Windows Prefetch", "Apps may start slower until Windows rebuilds this.", Combine(Windows,"Prefetch"), 7, "*.pf", false);
-        Add("Thumbnails", "Folder previews will reload.", Combine(Local,@"Microsoft\Windows\Explorer"), 1,"thumbcache_*.db",false);
+        // Preserve Explorer's thumbnail database so folder and photo previews stay available.
         Add("Crash dumps", "Old troubleshooting data will be lost.", Combine(Local,"CrashDumps"), 14,"*.dmp");
         foreach (var path in new[]{Local,GetFolderPath(SpecialFolder.CommonApplicationData)})
             Add("Windows error reports","Archived diagnostics will be lost.",Combine(path,@"Microsoft\Windows\WER\ReportArchive"),14);

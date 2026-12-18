@@ -31,7 +31,7 @@
         <TextBlock VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold" Margin="0,0,20,0" Text="ClearSpace"/>
         <Button x:Name="Stop" Content="Stop Scan" Background="#823E40" Click="StopScan" Visibility="Collapsed"/>
         <StackPanel Orientation="Horizontal" x:Name="TopBar">
-          <Button x:Name="Scan" Content="Check PC" Background="#56DEC1" Foreground="#102622" FontWeight="SemiBold" Click="Check"/>
+          <Button x:Name="Scan" Content="Scan Junk" Background="#56DEC1" Foreground="#102622" FontWeight="SemiBold" Click="Check"/>
           <Button x:Name="Review" Content="Old files" Click="Personal"/>
           <Button x:Name="Copies" Content="Duplicates" Click="Personal"/>
         </StackPanel>
@@ -91,7 +91,7 @@
     </DataGrid>
     <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
       <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D9;" FontSize="32" Foreground="#56DEC1" HorizontalAlignment="Center"/>
-      <TextBlock x:Name="Message" Text="Choose Check PC to find temporary files and caches." Margin="0,12" Foreground="#B8C3CE"/>
+      <TextBlock x:Name="Message" Text="Choose Scan Junk to find temporary files and caches." Margin="0,12" Foreground="#B8C3CE"/>
     </StackPanel>
   </Grid>
 </DockPanel>

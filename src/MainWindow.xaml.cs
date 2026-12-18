@@ -62,7 +62,7 @@ public partial class MainWindow : Window
         active=source;
         Working(true);
         Bulk.Visibility=Visibility.Collapsed;
-        TitleText.Text=copies?"Comparing possible copies…":files?"Finding old files…":"Checking your PC…";
+        TitleText.Text=copies?"Comparing possible copies…":files?"Finding old files…":"Scanning temporary files and caches…";
         Hint.Text=files?"Checking local documents, desktop, media and downloads.":"Looking for temporary files and known caches.";
         Groups.ItemsSource=null;
         Empty.Visibility=Visibility.Collapsed;
@@ -172,7 +172,7 @@ public partial class MainWindow : Window
             r.Source.Contains(term,StringComparison.OrdinalIgnoreCase)).ToList():rows;
         Groups.ItemsSource=visible;
         Empty.Visibility=visible.Count==0?Visibility.Visible:Visibility.Collapsed;
-        Message.Text=filtered?"No matching files.":blocked.Count>0?"No files ready. Choose View skipped for details.":personal?"No eligible personal files found.":"No cleanup files listed. Choose Check PC to scan.";
+        Message.Text=filtered?"No matching files.":blocked.Count>0?"No files ready. Choose View skipped for details.":personal?"No eligible personal files found.":"No cleanup files listed. Choose Scan Junk to scan.";
         TitleText.Text=$"{visible.Count:N0} {(duplicates?"extra copies":personal?"files older than 180 days":"files")}   •   {Scanner.Format(visible.Sum(r=>r.File.Bytes))}";
         UpdateSelection();
     }

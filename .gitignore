@@ -4,6 +4,9 @@
 *.pdb
 dist/*
 !dist/v8/
+!dist/v9/
 dist/v8/*
+dist/v9/*
 !dist/v8/ClearSpace.exe
+!dist/v9/ClearSpace.exe
 
