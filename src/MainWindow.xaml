@@ -1,0 +1,98 @@
+<Window x:Class="ClearSpace.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="ClearSpace" Width="1020" Height="710" MinWidth="830" MinHeight="490" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13" Background="#191C21" Foreground="#EEF1F5" UseLayoutRounding="True">
+<Window.Icon><BitmapImage UriSource="Assets/ClearSpace.ico"/></Window.Icon>
+<Window.Resources>
+  <Style x:Key="Trim" TargetType="TextBlock">
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+  </Style>
+  <Style x:Key="Number" TargetType="TextBlock" BasedOn="{StaticResource Trim}">
+    <Setter Property="TextAlignment" Value="Right"/>
+  </Style>
+</Window.Resources>
+<DockPanel>
+  <Border DockPanel.Dock="Top" Background="#22262D" Padding="12,10,6,10">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="ToolsBar">
+        <Button Content="Tools  ▾" Click="OpenTools">
+          <Button.ContextMenu>
+            <ContextMenu Background="#292E36" Foreground="White">
+              <MenuItem Header="Open Recycle Bin" Click="Bin"/>
+              <MenuItem Header="Empty Recycle Bin…" Click="EmptyBin"/>
+              <Separator/>
+              <MenuItem Header="Windows Update cleanup" Click="Updates"/>
+            </ContextMenu>
+          </Button.ContextMenu>
+        </Button>
+        <Button Content="Schedule &amp; settings" Click="Settings"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal">
+        <Image Source="Assets/ClearSpace.ico" Width="24" Height="24" Margin="0,0,8,0"/>
+        <TextBlock VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold" Margin="0,0,20,0" Text="ClearSpace"/>
+        <Button x:Name="Stop" Content="Stop Scan" Background="#823E40" Click="StopScan" Visibility="Collapsed"/>
+        <StackPanel Orientation="Horizontal" x:Name="TopBar">
+          <Button x:Name="Scan" Content="Check PC" Background="#56DEC1" Foreground="#102622" FontWeight="SemiBold" Click="Check"/>
+          <Button x:Name="Review" Content="Old files" Click="Personal"/>
+          <Button x:Name="Copies" Content="Duplicates" Click="Personal"/>
+        </StackPanel>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+  <ProgressBar DockPanel.Dock="Top" Height="2" x:Name="Busy" Foreground="#56DEC1" Background="#30353D" BorderThickness="0" Visibility="Hidden"/>
+  <DockPanel DockPanel.Dock="Top" Margin="14,7,10,9">
+    <Button x:Name="SkippedButton" DockPanel.Dock="Right" Click="ToggleSkipped" Visibility="Collapsed" Padding="9,3" Foreground="#FFD49C"/>
+    <Button x:Name="Back" DockPanel.Dock="Right" Content="Back to cleanup" Click="Return" Visibility="Collapsed" Padding="9,3"/>
+    <TextBlock x:Name="Heading" FontWeight="SemiBold" Text="Cleanup" VerticalAlignment="Center" Margin="0,0,16,0"/>
+    <TextBlock x:Name="TitleText" Text="Ready to scan" VerticalAlignment="Center" Foreground="#83DCCB"/>
+  </DockPanel>
+  <Border DockPanel.Dock="Bottom" Background="#131519" Padding="12,6">
+    <TextBlock x:Name="Status" Text="Personal files are excluded from automatic cleanup." Foreground="#B0BAC7" TextWrapping="Wrap"/>
+  </Border>
+  <DockPanel DockPanel.Dock="Bottom" Background="#22262D" LastChildFill="True">
+    <Button DockPanel.Dock="Right" x:Name="Remove" Content="Delete Selected" Foreground="#FFD6D7" Background="#67333D" IsEnabled="False" Margin="6,9,12,9" Click="Clean"/>
+    <StackPanel DockPanel.Dock="Left" x:Name="Bulk" Orientation="Horizontal" Margin="12,9,6,9" Visibility="Collapsed">
+      <Grid Width="222" Margin="0,0,10,0">
+        <TextBox x:Name="Search" Background="#14171C" BorderBrush="#414853" Foreground="White" CaretBrush="White" VerticalContentAlignment="Center" Padding="9,0,26,0" TextChanged="FilterChanged" AutomationProperties.Name="Search files"/>
+        <TextBlock x:Name="Placeholder" Text="Search name, source or path" Foreground="#9CA8B6" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <Button x:Name="Reset" Content="×" Click="ResetSearch" HorizontalAlignment="Right" Background="Transparent" Margin="0" Padding="6,2" Visibility="Collapsed"/>
+      </Grid>
+      <Button x:Name="All" Content="Select All" Click="SelectAllFiles"/>
+      <Button Content="Clear" Click="ClearAllFiles" ToolTip="Clear selection"/>
+    </StackPanel>
+    <TextBlock x:Name="Hint" Text="Choose a scan to begin." Foreground="#CCD5DC" VerticalAlignment="Center" Margin="12,8" TextWrapping="Wrap"/>
+  </DockPanel>
+  <Border DockPanel.Dock="Bottom" Background="#20242A" Padding="13,8" x:Name="Details" Visibility="Collapsed">
+    <StackPanel>
+      <TextBlock x:Name="FullPath" Style="{StaticResource Trim}" Foreground="#78E0C9"/>
+      <TextBlock x:Name="Dates" Foreground="#BDC8D4" Margin="0,3" TextWrapping="Wrap"/>
+      <TextBlock x:Name="RemovalNote" TextWrapping="Wrap"/>
+    </StackPanel>
+  </Border>
+  <Grid x:Name="ResultsPanel">
+    <DataGrid x:Name="Groups" SelectionChanged="InspectRow" FrozenColumnCount="1" EnableRowVirtualization="True">
+      <DataGrid.Columns>
+        <DataGridTemplateColumn Width="40">
+          <DataGridTemplateColumn.CellTemplate><DataTemplate>
+            <CheckBox IsChecked="{Binding File.Picked,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Click="PickChanged" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding File.Name}"/>
+          </DataTemplate></DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="File name" Binding="{Binding File.Name}" Width="2.3*" ElementStyle="{StaticResource Trim}"/>
+        <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="1.4*" ElementStyle="{StaticResource Trim}"/>
+        <DataGridTextColumn Header="Size" Binding="{Binding File.Size}" SortMemberPath="File.Bytes" Width="100" ElementStyle="{StaticResource Number}"/>
+        <DataGridTextColumn Header="Modified" Binding="{Binding File.Modified,StringFormat='yyyy-MM-dd HH:mm'}" Width="155"/>
+        <DataGridTextColumn Header="Folder" Binding="{Binding Folder}" Width="1.8*" ElementStyle="{StaticResource Trim}"/>
+        <DataGridTextColumn x:Name="Reason" Header="Reason" Binding="{Binding File.Issue}" Width="162" Visibility="Collapsed" ElementStyle="{StaticResource Trim}"/>
+        <DataGridTemplateColumn Width="48"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+          <Button Padding="4" Margin="0" Background="Transparent" ToolTip="Show in Explorer" Click="Locate">
+            <Path Data="M1,4 L1,15 L18,15 L18,6 L9,6 L7,4 Z M2,14 L4,9 L19,9 L17,15" Stroke="#8BD7CD" StrokeThickness="1.4" StrokeLineJoin="Round" Stretch="Uniform" Width="16"/>
+          </Button>
+        </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+      </DataGrid.Columns>
+    </DataGrid>
+    <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+      <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D9;" FontSize="32" Foreground="#56DEC1" HorizontalAlignment="Center"/>
+      <TextBlock x:Name="Message" Text="Choose Check PC to find temporary files and caches." Margin="0,12" Foreground="#B8C3CE"/>
+    </StackPanel>
+  </Grid>
+</DockPanel>
+</Window>

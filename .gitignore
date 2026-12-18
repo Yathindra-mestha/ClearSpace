@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+.build/
+*.pdb
+dist/*
+!dist/v8/
+dist/v8/*
+!dist/v8/ClearSpace.exe
+
