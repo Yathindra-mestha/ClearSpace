@@ -1,5 +1,5 @@
 <Window x:Class="ClearSpace.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="ClearSpace" Width="1020" Height="710" MinWidth="830" MinHeight="490" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13" Background="#191C21" Foreground="#EEF1F5" UseLayoutRounding="True">
+ Title="ClearSpace" Width="1020" Height="710" MinWidth="890" MinHeight="490" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13" Background="#191C21" Foreground="#EEF1F5" UseLayoutRounding="True">
 <Window.Icon><BitmapImage UriSource="Assets/ClearSpace.ico"/></Window.Icon>
 <Window.Resources>
   <Style x:Key="Trim" TargetType="TextBlock">
@@ -50,7 +50,7 @@
                   </Setter>
                 </Style>
               </ContextMenu.Resources>
-              <MenuItem Header="Uninstall apps…" Click="ManageApps"/>
+
               <MenuItem Header="Open Recycle Bin" Click="Bin"/>
               <MenuItem Header="Empty Recycle Bin…" Click="EmptyBin"/>
               <Separator>
@@ -74,6 +74,7 @@
           <Button x:Name="Scan" Content="Scan Junk" Background="#56DEC1" Foreground="#102622" FontWeight="SemiBold" Click="Check"/>
           <Button x:Name="Review" Content="Old files" Click="Personal"/>
           <Button x:Name="Copies" Content="Duplicates" Click="Personal"/>
+          <Button Content="Uninstaller" Click="ManageApps"/>
         </StackPanel>
       </StackPanel>
     </DockPanel>

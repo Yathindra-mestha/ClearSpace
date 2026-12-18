@@ -14,7 +14,7 @@ internal static class AppRemoval
         Path.Combine(Local, "Programs")
     ];
 
-    static bool Dedicated(InstalledApp app, string path, IEnumerable<InstalledApp> others)
+    internal static bool Dedicated(InstalledApp app, string path, IEnumerable<InstalledApp> others)
     {
         if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\") || path.Contains("..")) return false;
         var dir = new DirectoryInfo(path);

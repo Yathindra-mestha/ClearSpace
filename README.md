@@ -4,7 +4,7 @@ ClearSpace is a Windows desktop tool for reviewing temporary files and app cache
 
 ## Download and run
 
-Download [ClearSpace.exe](dist/v14/ClearSpace.exe). The app requires the .NET 8 Desktop Runtime for Windows x64.
+Download [ClearSpace.exe](dist/v15/release/ClearSpace.exe). The app requires the .NET 8 Desktop Runtime for Windows x64.
 
 1. Open ClearSpace.
 2. Choose **Scan Junk**, **Old files**, or **Duplicates**.
@@ -27,7 +27,7 @@ Open **Schedule & settings** to turn on a daily or weekly cleanup. Scheduled cle
 Requirements: Windows x64 and .NET 8 SDK.
 
 ```powershell
-dotnet publish src/ClearSpace.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:EnableSingleFileAnalyzer=false -p:Version=14.0.0 -o dist/v14 --source .
+dotnet publish src/ClearSpace.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:EnableSingleFileAnalyzer=false -p:Version=15.0.0 -o dist/v15/release --source .
 ```
 
 The icon source is in `src/Assets/Mark.xaml`. Rebuild its ICO with:
@@ -41,21 +41,21 @@ powershell.exe -NoProfile -STA -File src/Assets/BuildIcon.ps1
 - `src/MainWindow.xaml` and `src/MainWindow.xaml.cs` contain the interface.
 - `src/Core` contains file scanning, cleanup, and scheduling.
 - `src/Assets` contains the app icon and its source.
-- `dist/v14/ClearSpace.exe` is the current Windows x64 build.
+- `dist/v15/release/ClearSpace.exe` is the current Windows x64 build.
 
 ## Uninstall apps
 
-Open **Tools > Uninstall apps** to search registered desktop apps by name or publisher. Click a column to sort. Sizes are estimates and reported dates can reflect updates. Use **Windows Apps** for Store apps or unsupported uninstallers.
+Open **Uninstaller** beside **Duplicates** to search registered desktop apps by name or publisher. Click a column to sort. Sizes are estimates and reported dates can reflect updates. Use **Windows Apps** for Store apps or unsupported uninstallers.
 
 Use Ctrl or Shift to select multiple rows. Review the list before confirming. ClearSpace launches registered uninstallers one at a time and stops if an entry remains. Some uninstallers run silently or start another process. Refresh after they finish.
 
-After removal, ClearSpace offers matching installation folders and named caches or logs under exact app names in Local and Roaming AppData. Review each path before sending it to the Recycle Bin. If an installer finishes later, refresh in the same window.
+After removal, **Leftovers** opens with possible installation folders, caches, logs, settings, matching shortcuts and registry keys. Keep the window open while the installer finishes. If needed, click Refresh. Review each path before choosing Remove selected. Files and folders go to the Recycle Bin. Selected registry trees are exported to the Registry backups folder under %LOCALAPPDATA%\\ClearSpace before deletion. Shared data, services, drivers and unrecognized entries may remain.
 
 **Force uninstall** bypasses a broken uninstaller. Close the app first. This option requires one non-MSI app with a matching dedicated folder directly under Program Files, Program Files (x86), or LocalAppData\\Programs. It checks other listed apps for shared paths, backs up the uninstall values under HKCU\\Software\\ClearSpace\\UninstallBackups, recycles the entire folder including any saved data inside, then removes the registration. Protected folders may require additional permissions. Services, shortcuts and other settings may remain. Restoring the folder alone does not restore the registration.
 
 ## Removal checks
 
-Run `dotnet run --project tests/Removal` on Windows. This creates a temporary demo entry under the current user and sends demo folders to the Recycle Bin.
+Run `dotnet run --project tests/Removal` on Windows. This creates temporary demo entries, a shortcut and test files under the current user. It sends demo items to the Recycle Bin and checks the registry export. After publishing the app locally, run `dotnet run --project tests/Interface` to check the window layouts, search, selection and icon loading.
 
 ## Safety notes
 

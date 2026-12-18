@@ -46,7 +46,43 @@ AppRemoval.Force(app,install);
 Check(!Directory.Exists(install) && user.OpenSubKey(registration)==null,"force removal and unregister");
 var leftovers=AppRemoval.Leftovers(app,InstalledApp.Read());
 Check(leftovers.SequenceEqual(new[]{cache}),"only cache offered");
-AppRemoval.Recycle(cache);
+var config=Path.Combine(profile,"settings.json");
+File.WriteAllText(config,"{}");
+var testKey=@"Software\"+name;
+using(var key=user.CreateSubKey(testKey))
+{
+    key.SetValue("InstallPath",install);
+    using var child=key.CreateSubKey("Preferences");
+    child.SetValue("Demo","BackupMarker");
+}
+var current=InstalledApp.Read();
+var items=Residue.Find(app,current);
+Check(items.Count==3 && items.Any(i=>i.Target==config),"settings, cache and registry identified");
+Check(!Residue.Find(app,[app]).Any(),"reinstallation blocks cleanup");
+var reg=items.Single(i=>i.Kind=="Registry" && i.Target==testKey);
+try {reg.Remove([app]);throw new Exception("Reinstalled app was not protected");} catch(IOException) {}
+Check(user.OpenSubKey(testKey)!=null,"reinstalled registry preserved");
+var previous=Directory.Exists(Residue.Backups)?Directory.GetFiles(Residue.Backups).ToHashSet():new HashSet<string>();
+reg.Remove(current);
+var export=Directory.GetFiles(Residue.Backups,"*.reg").Except(previous).Single(f=>File.ReadAllText(f).Contains(name));
+Check(user.OpenSubKey(testKey)==null && File.ReadAllText(export).Contains("BackupMarker"),"registry subtree exported before removal");
+File.Delete(export);
+items.Single(i=>i.Target==config).Remove(current);
+Check(!File.Exists(config) && Directory.Exists(cache),"only selected file recycled");
+items.Single(i=>i.Target==cache).Remove(current);
+Check(Residue.Find(app,current).Count==0,"rescan clears removed items");
+var desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+var shortcut=Path.Combine(desktop,name+".lnk");
+dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+dynamic link=shell.CreateShortcut(shortcut);
+link.TargetPath=Path.Combine(profile,"unrelated.exe");
+link.Save();
+Check(!Residue.Find(app,current).Any(i=>i.Target==shortcut),"unrelated shortcut excluded");
+link.TargetPath=Path.Combine(install,"demo.exe");
+link.Save();
+var match=Residue.Find(app,current).Single(i=>i.Target==shortcut && i.Kind=="Shortcut");
+match.Remove(current);
+Check(!File.Exists(shortcut),"matched shortcut recycled");
 Check(!Directory.Exists(cache) && File.ReadAllText(personal)=="keep","recycle cache and retain personal file");
 File.Delete(personal);
 Directory.Delete(profile);

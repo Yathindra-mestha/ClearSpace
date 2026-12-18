@@ -6,7 +6,7 @@ using System.IO;
 namespace ClearSpace;
 
 internal record InstalledApp(string Id, string Name, string Publisher, string Version,
-    long Bytes, string Date, string Folder, string Command, string Msi)
+    long Bytes, string Date, string Folder, string Command, string Msi, string DisplayIcon = "")
 {
     public string Size => Bytes > 0 ? Scanner.Format(Bytes) : "Unknown";
     internal const string Root = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
@@ -39,7 +39,7 @@ internal record InstalledApp(string Id, string Name, string Publisher, string Ve
                     var msi = Get("WindowsInstaller") == "1" && Guid.TryParse(key, out var guid)
                         ? guid.ToString("B") : "";
                     apps.Add(new($"{hive}/{view}/{key}", name, Get("Publisher"), Get("DisplayVersion"),
-                        kb * 1024L, date, Get("InstallLocation").Trim('"'), command, msi));
+                        kb * 1024L, date, Get("InstallLocation").Trim('"'), command, msi, Get("DisplayIcon")));
                 }
                 catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException) { }
             }

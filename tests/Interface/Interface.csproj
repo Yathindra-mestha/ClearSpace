@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><UseWPF>true</UseWPF><OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><NuGetAudit>false</NuGetAudit></PropertyGroup>
+<ItemGroup><Reference Include="ClearSpace"><HintPath>../../src/bin/Release/net8.0-windows/win-x64/ClearSpace.dll</HintPath></Reference></ItemGroup>
+</Project>
