@@ -15,4 +15,7 @@ dist/v11/*
 !dist/v9/ClearSpace.exe
 !dist/v10/ClearSpace.exe
 !dist/v11/ClearSpace.exe
+!dist/v14/
+dist/v14/*
+!dist/v14/ClearSpace.exe
 

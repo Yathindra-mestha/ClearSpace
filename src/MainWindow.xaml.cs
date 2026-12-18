@@ -130,6 +130,15 @@ public partial class MainWindow : Window
     List<Row> visible=[];
     readonly HashSet<Item> marked=new(ReferenceEqualityComparer.Instance);
     long selectedBytes;
+    void ManageApps(object sender,RoutedEventArgs e)
+    {
+        var window=new AppsWindow{Owner=this,Icon=Icon};
+        window.SourceInitialized+=(_,_)=>{
+            int dark=1;
+            DwmSetWindowAttribute(new WindowInteropHelper(window).Handle,20,ref dark,4);
+        };
+        window.ShowDialog();
+    }
     void OpenTools(object sender,RoutedEventArgs e)
     {
         var b=(Button)sender;
@@ -310,38 +319,37 @@ public partial class MainWindow : Window
     Window Dialog(string title,int width,int height) => new Window{Owner=this,Title=title,Width=width,Height=height,WindowStartupLocation=WindowStartupLocation.CenterOwner,FontSize=14,Background=Background,Foreground=Foreground};
     void Settings(object sender,RoutedEventArgs e)
     {
-        var dialog=Dialog("Schedule & settings",470,530);
-        var panel=new StackPanel{Margin=new Thickness(24)};
+        var dialog=Dialog("Schedule & settings",454,400);
+        dialog.Icon=Icon;
+        dialog.ResizeMode=ResizeMode.NoResize;
+        dialog.SizeToContent=SizeToContent.Height;
+        dialog.SourceInitialized+=(_,_)=>{
+            int dark=1;
+            DwmSetWindowAttribute(new WindowInteropHelper(dialog).Handle,20,ref dark,4);
+        };
+        var panel=new SchedulePanel(options);
         dialog.Content=panel;
-        void Label(string text)=>panel.Children.Add(new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,6)});
-        Label("Automatic cleanup");
-        var frequency=new ComboBox{ItemsSource=new[]{"Off","Daily","Weekly"},SelectedIndex=options.Frequency,Padding=new Thickness(6)};
-        panel.Children.Add(frequency);
-        Label("Day for weekly cleanup");
-        var day=new ComboBox{ItemsSource=CultureInfo.InvariantCulture.DateTimeFormat.DayNames,SelectedIndex=options.Day,Padding=new Thickness(6),IsEnabled=options.Frequency==2};
-        frequency.SelectionChanged+=(_,_)=>day.IsEnabled=frequency.SelectedIndex==2;
-        panel.Children.Add(day);
-        Label("Local time (24-hour HH:mm)");
-        var time=new TextBox{Text=options.Time,Padding=new Thickness(6)};
-        panel.Children.Add(time);
-        var pf=new CheckBox{Foreground=Foreground,Content="Include Prefetch (may slow app startup)",IsChecked=options.Prefetch,Margin=new Thickness(0,16,0,4)};
-        panel.Children.Add(pf);
-        Label("Scheduled runs permanently delete matching junk while signed in, including on battery. Personal files and the Recycle Bin are excluded. Keep the app in its current location.");
-        var save=new Button{Content="Save settings",Margin=new Thickness(0,12,0,0)};
-        panel.Children.Add(save);
-        save.Click+=(_,_)=>{
-            if(!TimeSpan.TryParseExact(time.Text,@"hh\:mm",CultureInfo.InvariantCulture,out _)) { MessageBox.Show(dialog,"Enter a time like 18:30."); return; }
+        panel.Save.Click+=(_,_)=>{
+            int frequency=panel.Frequency.SelectedIndex;
+            var time=frequency==0 ? options.Time : panel.Time.Text;
+            if(!TimeSpan.TryParseExact(time,@"hh\:mm",CultureInfo.InvariantCulture,out _))
+            {
+                panel.Error.Text="Enter a local time in 24-hour format, like 18:30.";
+                panel.Error.Visibility=Visibility.Visible;
+                panel.Time.Focus();
+                return;
+            }
             try
             {
-                var updated=new Options(frequency.SelectedIndex,time.Text,day.SelectedIndex,pf.IsChecked==true);
+                var updated=new Options(frequency,time,panel.Day.SelectedIndex,panel.Prefetch.IsChecked==true);
                 updated.Save();
                 options=updated;
                 junk=[];
                 Display(junk,false);
-                Status.Text="Settings saved. Automatic cleanup • "+frequency.SelectedItem;
+                Status.Text="Settings saved. Automatic cleanup • "+panel.Frequency.SelectedItem;
                 dialog.Close();
             }
-            catch(Exception ex){MessageBox.Show(dialog,ex.Message,"Could not save settings");}
+            catch(Exception ex){panel.Error.Text="Could not save settings. "+ex.Message; panel.Error.Visibility=Visibility.Visible;}
         };
         dialog.ShowDialog();
     }

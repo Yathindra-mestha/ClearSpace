@@ -50,6 +50,7 @@
                   </Setter>
                 </Style>
               </ContextMenu.Resources>
+              <MenuItem Header="Uninstall apps…" Click="ManageApps"/>
               <MenuItem Header="Open Recycle Bin" Click="Bin"/>
               <MenuItem Header="Empty Recycle Bin…" Click="EmptyBin"/>
               <Separator>

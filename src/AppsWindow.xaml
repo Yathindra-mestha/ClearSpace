@@ -1,0 +1,33 @@
+<Window x:Class="ClearSpace.AppsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="ClearSpace | Uninstall apps" Width="880" Height="560" MinWidth="720" MinHeight="340" WindowStartupLocation="CenterOwner"
+ Background="#191C21" Foreground="#EEF1F5" FontSize="13">
+ <Window.Resources>
+  <Style TargetType="DataGridRow">
+   <Setter Property="Foreground" Value="#EEF1F5"/>
+  </Style>
+ </Window.Resources>
+ <DockPanel x:Name="Layout">
+  <DockPanel DockPanel.Dock="Top" Background="#22262D" LastChildFill="False">
+   <TextBlock Text="Installed apps" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,14"/>
+   <Button DockPanel.Dock="Right" Content="Windows Apps" Click="WindowsApps" Margin="0,10,14,10"/>
+   <Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh" Margin="0,10,8,10"/>
+   <TextBlock Text="Search" VerticalAlignment="Center" Foreground="#BDC8D4"/>
+   <TextBox x:Name="Query" AutomationProperties.Name="Search apps or publishers" Width="195" Margin="8,11" Background="#14171C" BorderBrush="#414853" Foreground="White" CaretBrush="White" Padding="7,0" VerticalContentAlignment="Center" TextChanged="Filter"/>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Bottom" Background="#22262D">
+   <Button x:Name="Remove" DockPanel.Dock="Right" Content="Uninstall selected" Background="#56DEC1" Foreground="#102622" FontWeight="SemiBold" Margin="6,12,14,12" IsEnabled="False" Click="Uninstall"/>
+   <Button x:Name="ForceButton" DockPanel.Dock="Right" Content="Force uninstall…" Foreground="#FFAFAF" IsEnabled="False" Margin="6,12" Click="ForceRemove"/>
+   <Button x:Name="Folder" DockPanel.Dock="Right" Content="Open folder" IsEnabled="False" Margin="6,12" Click="OpenFolder"/>
+   <TextBlock x:Name="Summary" Margin="14,8" TextWrapping="Wrap" VerticalAlignment="Center"/>
+  </DockPanel>
+  <DataGrid x:Name="Apps" SelectionMode="Extended" SelectionUnit="FullRow" SelectionChanged="Selection" HeadersVisibility="Column">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Application" Binding="{Binding Name}" Width="2*"/>
+    <DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}" Width="1.3*"/>
+    <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
+    <DataGridTextColumn Header="Est. size" Binding="{Binding Size}" SortMemberPath="Bytes" Width="100"/>
+    <DataGridTextColumn Header="Reported date" Binding="{Binding Date}" Width="116"/>
+   </DataGrid.Columns>
+  </DataGrid>
+ </DockPanel>
+</Window>
