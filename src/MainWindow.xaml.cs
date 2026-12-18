@@ -27,7 +27,7 @@ public partial class MainWindow : Window
     }
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if(scanning) e.Cancel=true;
+        if(scanning || appPanel?.IsWorking==true) e.Cancel=true;
         base.OnClosing(e);
     }
     CancellationTokenSource? active;
@@ -58,6 +58,8 @@ public partial class MainWindow : Window
     void Return(object sender,RoutedEventArgs e) => Display(junk,false);
     async Task Run(bool files,bool copies=false)
     {
+        if(appPanel?.IsWorking==true) return;
+        ShowSection(copies?Copies:files?Review:Scan);
         using var source=new CancellationTokenSource();
         active=source;
         Working(true);
@@ -130,14 +132,29 @@ public partial class MainWindow : Window
     List<Row> visible=[];
     readonly HashSet<Item> marked=new(ReferenceEqualityComparer.Instance);
     long selectedBytes;
+    AppsWindow? appPanel;
     void ManageApps(object sender,RoutedEventArgs e)
     {
-        var window=new AppsWindow{Owner=this,Icon=Icon};
-        window.SourceInitialized+=(_,_)=>{
-            int dark=1;
-            DwmSetWindowAttribute(new WindowInteropHelper(window).Handle,20,ref dark,4);
-        };
-        window.ShowDialog();
+        if(scanning || appPanel?.IsWorking==true) return;
+        if(AppHost.Visibility==Visibility.Visible) { ShowSection(Scan); return; }
+        AppHost.Content=appPanel??=new AppsWindow();
+        ShowSection(Uninstaller);
+    }
+
+    void ShowSection(Button selected)
+    {
+        var apps=selected==Uninstaller;
+        CleanupPanel.Visibility=apps?Visibility.Collapsed:Visibility.Visible;
+        AppHost.Visibility=apps?Visibility.Visible:Visibility.Collapsed;
+        foreach(var button in new[]{Scan,Review,Copies,Uninstaller})
+        {
+            button.ClearValue(BackgroundProperty);
+            button.ClearValue(ForegroundProperty);
+            button.ClearValue(FontWeightProperty);
+        }
+        selected.Background=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(86,222,193));
+        selected.Foreground=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(16,38,34));
+        selected.FontWeight=FontWeights.SemiBold;
     }
     void OpenTools(object sender,RoutedEventArgs e)
     {

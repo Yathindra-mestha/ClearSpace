@@ -4,7 +4,7 @@ ClearSpace is a Windows desktop tool for reviewing temporary files and app cache
 
 ## Download and run
 
-Download [ClearSpace.exe](dist/v15/release/ClearSpace.exe). The app requires the .NET 8 Desktop Runtime for Windows x64.
+Download [ClearSpace.exe](dist/v16/release/ClearSpace.exe). The app requires the .NET 8 Desktop Runtime for Windows x64.
 
 1. Open ClearSpace.
 2. Choose **Scan Junk**, **Old files**, or **Duplicates**.
@@ -27,7 +27,7 @@ Open **Schedule & settings** to turn on a daily or weekly cleanup. Scheduled cle
 Requirements: Windows x64 and .NET 8 SDK.
 
 ```powershell
-dotnet publish src/ClearSpace.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:EnableSingleFileAnalyzer=false -p:Version=15.0.0 -o dist/v15/release --source .
+dotnet publish src/ClearSpace.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:EnableSingleFileAnalyzer=false -p:Version=16.0.0 -o dist/v16/release --source .
 ```
 
 The icon source is in `src/Assets/Mark.xaml`. Rebuild its ICO with:
@@ -41,17 +41,19 @@ powershell.exe -NoProfile -STA -File src/Assets/BuildIcon.ps1
 - `src/MainWindow.xaml` and `src/MainWindow.xaml.cs` contain the interface.
 - `src/Core` contains file scanning, cleanup, and scheduling.
 - `src/Assets` contains the app icon and its source.
-- `dist/v15/release/ClearSpace.exe` is the current Windows x64 build.
+- `dist/v16/release/ClearSpace.exe` is the current Windows x64 build.
 
 ## Uninstall apps
 
-Open **Uninstaller** beside **Duplicates** to search registered desktop apps by name or publisher. Click a column to sort. Sizes are estimates and reported dates can reflect updates. Use **Windows Apps** for Store apps or unsupported uninstallers.
+Select **Uninstaller** beside **Duplicates** to browse installed apps inside the main window. Select it again to return to your previous results. Search by name or publisher. Click a column to sort. Sizes are estimates and reported dates can reflect updates. Use **Windows Apps** for Store apps or unsupported uninstallers.
 
 Use Ctrl or Shift to select multiple rows. Review the list before confirming. ClearSpace launches registered uninstallers one at a time and stops if an entry remains. Some uninstallers run silently or start another process. Refresh after they finish.
 
 After removal, **Leftovers** opens with possible installation folders, caches, logs, settings, matching shortcuts and registry keys. Keep the window open while the installer finishes. If needed, click Refresh. Review each path before choosing Remove selected. Files and folders go to the Recycle Bin. Selected registry trees are exported to the Registry backups folder under %LOCALAPPDATA%\\ClearSpace before deletion. Shared data, services, drivers and unrecognized entries may remain.
 
-**Force uninstall** bypasses a broken uninstaller. Close the app first. This option requires one non-MSI app with a matching dedicated folder directly under Program Files, Program Files (x86), or LocalAppData\\Programs. It checks other listed apps for shared paths, backs up the uninstall values under HKCU\\Software\\ClearSpace\\UninstallBackups, recycles the entire folder including any saved data inside, then removes the registration. Protected folders may require additional permissions. Services, shortcuts and other settings may remain. Restoring the folder alone does not restore the registration.
+**Force uninstall starts immediately.** Close the app first. For registered WinGet portable packages, ClearSpace uses the exact product code and can permanently purge the matching package folder, including files you added. MSI apps use Windows Installer. For other apps, ClearSpace can recycle an eligible dedicated installation folder and back up the registration under HKCU\Software\ClearSpace\UninstallBackups. Otherwise it starts the registered uninstaller, which may show its own prompts.
+
+ClearSpace requests administrator access when opened. Cancelling closes the app. All interactive tools run under the approved administrator account. Scheduled cleanup runs separately with normal user permissions. Windows-protected items may remain.
 
 ## Removal checks
 

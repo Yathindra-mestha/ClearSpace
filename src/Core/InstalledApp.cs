@@ -47,10 +47,45 @@ internal record InstalledApp(string Id, string Name, string Publisher, string Ve
         return apps.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    public ProcessStartInfo Uninstaller()
+    public string? WinGetCode
     {
+        get
+        {
+            var parts=Command.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries);
+            if(parts.Length!=4 || !(parts[0].Trim('"').Equals("winget",StringComparison.OrdinalIgnoreCase) ||
+                parts[0].Trim('"').Equals("winget.exe",StringComparison.OrdinalIgnoreCase)) ||
+                !parts[1].Equals("uninstall",StringComparison.OrdinalIgnoreCase) ||
+                !parts[2].Equals("--product-code",StringComparison.OrdinalIgnoreCase)) return null;
+            var code=parts[3].Trim('"');
+            return code.Length>0 && char.IsAsciiLetterOrDigit(code[0]) &&
+                code.All(c=>char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-') &&
+                Id.EndsWith("/"+code,StringComparison.OrdinalIgnoreCase) ? code : null;
+        }
+    }
+
+    public ProcessStartInfo Uninstaller(bool force=false)
+    {
+        if(WinGetCode is string code)
+        {
+            var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var exe=Path.Combine(local,@"Microsoft\WindowsApps\winget.exe");
+            var start=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true};
+            foreach(var arg in new[]{"uninstall","--product-code",code,"--exact","--disable-interactivity"})
+                start.ArgumentList.Add(arg);
+            if(force)
+            {
+                start.ArgumentList.Add("--force");
+                start.ArgumentList.Add("--silent");
+                var expected=Path.Combine(local,@"Microsoft\WinGet\Packages",code);
+                if(Folder.TrimEnd('\\').Equals(expected,StringComparison.OrdinalIgnoreCase) &&
+                    Directory.Exists(expected) && !File.GetAttributes(expected).HasFlag(FileAttributes.ReparsePoint))
+                    start.ArgumentList.Add("--purge");
+            }
+            return start;
+        }
         if (Msi != "")
-            return new(Path.Combine(Environment.SystemDirectory, "msiexec.exe"), "/x " + Msi + " /norestart");
+            return new(Path.Combine(Environment.SystemDirectory, "msiexec.exe"), "/x " + Msi + " /norestart"+(force?" /passive":""))
+                {UseShellExecute=true};
         var quoted = Command.StartsWith('"');
         int end = quoted ? Command.IndexOf('"', 1) : Command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
         if (end < 0) throw Unsupported();
@@ -60,7 +95,7 @@ internal record InstalledApp(string Id, string Name, string Publisher, string Ve
             !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(path) ||
             Path.GetFileNameWithoutExtension(path).ToLowerInvariant() is "cmd" or "powershell" or "pwsh" or "wscript" or "cscript" or "rundll32" or "mshta" or "msiexec")
             throw Unsupported();
-        return new(path, args) { UseShellExecute = true };
+        return new(path, args) { UseShellExecute = true, WorkingDirectory=Path.GetDirectoryName(path)! };
     }
 
     static Exception Unsupported() => new InvalidOperationException("Use Windows Apps for this uninstaller.");

@@ -5,9 +5,10 @@ using System.Windows;
 
 namespace ClearSpace;
 
-public partial class AppsWindow : Window
+public partial class AppsWindow : UserControl
 {
     List<InstalledApp> apps = [];
+    internal bool IsWorking => busy;
     bool busy;
     readonly HashSet<InstalledApp> pending = [];
     readonly System.Windows.Threading.DispatcherTimer watcher=new(){Interval=TimeSpan.FromSeconds(3)};
@@ -18,7 +19,7 @@ public partial class AppsWindow : Window
         InitializeComponent();
         Switch(false);
         Loaded += Refresh;
-        Closed += (_,_)=>watcher.Stop();
+        Unloaded += (_,_)=>watcher.Stop();
         watcher.Tick += async (_,_)=>{
             if(busy) return;
             if(pending.Count==0 || remainingChecks--<=0){watcher.Stop();return;}
@@ -30,10 +31,10 @@ public partial class AppsWindow : Window
                 if(!pending.Any(app=>latest.All(a=>a.Id!=app.Id))) return;
                 Reload([]);
             }
-            catch(Exception ex){Summary.Text=Report.Text=ex.Message;}
+            catch(Exception ex){Summary.Text=Report.Text=Explain(ex);}
             finally {if(IsLoaded && pending.Count>0) watcher.Start();}
         };
-        Closing += (_, e) => e.Cancel = busy;
+
     }
 
     void Filter(object sender, RoutedEventArgs e)
@@ -55,7 +56,7 @@ public partial class AppsWindow : Window
     void Launch(string target)
     {
         try { Process.Start(new ProcessStartInfo(target){UseShellExecute=true}); }
-        catch(Exception ex) { Summary.Text=ex.Message; }
+        catch(Exception ex) { Summary.Text=Explain(ex); }
     }
 
     void WindowsApps(object sender,RoutedEventArgs e) => Launch("ms-settings:appsfeatures");
@@ -71,8 +72,8 @@ public partial class AppsWindow : Window
         var selected=Apps.SelectedItems.Cast<InstalledApp>().ToArray();
         if(selected.Length==0) return;
         var names=string.Join("\n",selected.Select(a=>a.Name+"  "+a.Version));
-        var review=new Window{Owner=this,Title="Confirm uninstall",Width=440,Height=330,
-            WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Background,Foreground=Foreground,Icon=Icon};
+        var review=new Window{Owner=Window.GetWindow(this),Title="Confirm uninstall",Width=440,Height=330,
+            WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Background,Foreground=Foreground,Icon=Window.GetWindow(this)?.Icon};
         var panel=new DockPanel{Margin=new Thickness(18)};
         review.Content=panel;
         var label=new TextBlock{Text=$"Uninstall {selected.Length} selected apps? Some uninstallers may remove data without asking again.",
@@ -92,32 +93,41 @@ public partial class AppsWindow : Window
         if(review.ShowDialog()==true) Reload(selected);
     }
 
-    bool ConfirmFolder(string title,string message,string folder) =>
-        MessageBox.Show(this,message+"\n\n"+folder+"\n\nThis includes all files inside. Move to the Recycle Bin?",
-            title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;
+    static string Explain(Exception ex) => ex switch
+    {
+        System.ComponentModel.Win32Exception { NativeErrorCode: 1223 } => "Administrator request cancelled. No retry was made.",
+        UnauthorizedAccessException or System.Security.SecurityException => "Windows protected this item. It was skipped.",
+        _ => ex.Message
+    };
 
     async void ForceRemove(object sender,RoutedEventArgs e)
     {
         if(busy || Apps.SelectedItem is not InstalledApp app) return;
+        if(app.Msi!="" || app.WinGetCode!=null)
+        {
+            Reload([app],true);
+            return;
+        }
+        string? folder;
+        try {folder=AppRemoval.InstallFolder(app,apps);}
+        catch(Exception ex){Summary.Text=Explain(ex);return;}
+        if(folder==null)
+        {
+            Reload([app],true);
+            return;
+        }
+        busy=true;
+        Layout.IsEnabled=false;
+        Summary.Text="Removing "+app.Name+"...";
         try
         {
-            if(app.Msi!="" || AppRemoval.InstallFolder(app,apps) is not string folder)
-            {
-                MessageBox.Show(this,"Force removal requires a dedicated folder named exactly like the app under Program Files or LocalAppData\\Programs. Use normal uninstall for MSI or shared apps.","Force uninstall unavailable");
-                return;
-            }
-            if(!ConfirmFolder("Force uninstall", $"Close {app.Name} first. This bypasses its uninstaller and removes its app listing. Services and shortcuts may remain.",folder)) return;
-            busy=true;
-            Layout.IsEnabled=false;
-            Summary.Text="Removing "+app.Name+"...";
             await Task.Run(()=>AppRemoval.Force(app,folder));
             pending.Add(app);
         }
-        catch(Exception ex){MessageBox.Show(this,ex.Message,"Force uninstall incomplete");}
+        catch(Exception ex){Summary.Text=Explain(ex);return;}
         finally {busy=false; Layout.IsEnabled=true;}
         Reload([]);
     }
-
     readonly HashSet<InstalledApp> removed=[];
     List<Residue> found=[];
     void ShowPrograms(object sender,RoutedEventArgs e)=>Switch(false);
@@ -151,7 +161,7 @@ public partial class AppsWindow : Window
     {
         var chosen=found.Where(i=>i.Picked).ToList();
         if(chosen.Count==0){Report.Text="Select items to remove.";return;}
-        if(MessageBox.Show(this,$"Remove {chosen.Count} items? Entire folders go to the Recycle Bin. Selected registry keys and their subkeys will be deleted after backup.",
+        if(MessageBox.Show(Window.GetWindow(this),$"Remove {chosen.Count} items? Entire folders go to the Recycle Bin. Selected registry keys and their subkeys will be deleted after backup.",
             "Confirm removal",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
         busy=true;
         Layout.IsEnabled=false;
@@ -163,13 +173,13 @@ public partial class AppsWindow : Window
             {
                 Report.Text="Removing "+item.Location;
                 try { await Task.Run(()=>item.Remove(InstalledApp.Read())); count++; }
-                catch(Exception ex){error=ex.Message;}
+                catch(Exception ex){error=Explain(ex);}
             }
             apps=await Task.Run(InstalledApp.Read);
             await ReviewLeftovers();
             Report.Text=$"{count} removed, {chosen.Count-count} skipped. "+error;
         }
-        catch(Exception ex){Report.Text=ex.Message;}
+        catch(Exception ex){Report.Text=Explain(ex);}
         finally {busy=false;Layout.IsEnabled=true;}
     }
 
@@ -190,7 +200,7 @@ public partial class AppsWindow : Window
         Remains.Content=$"Leftovers ({found.Count})";
         Report.Text=removed.Count==0?"Uninstall an app to check for leftovers.":found.Count==0?"No matching leftovers found.":$"{found.Count} possible leftovers";
     }
-    async void Reload(InstalledApp[] queue)
+    async void Reload(InstalledApp[] queue,bool force=false)
     {
         if(busy) return;
         busy=true;
@@ -202,12 +212,18 @@ public partial class AppsWindow : Window
             foreach(var app in queue)
             {
                 Summary.Text="Waiting for "+app.Name+"...";
-                using var process=Process.Start(app.Uninstaller()) ?? throw new InvalidOperationException("Could not start the uninstaller.");
+                if(!await Task.Run(()=>InstalledApp.Read().Contains(app))) throw new IOException("App changed. Refresh and try again.");
+                using var process=Process.Start(app.Uninstaller(force)) ?? throw new InvalidOperationException("Could not start the uninstaller.");
                 pending.Add(app);
                 await process.WaitForExitAsync();
                 apps=await Task.Run(InstalledApp.Read);
                 if(apps.Any(a=>a.Id==app.Id))
                 {
+                    if(app.WinGetCode!=null && process.ExitCode!=0)
+                    {
+                        pending.Remove(app);
+                        throw new IOException($"WinGet could not remove {app.Name} (0x{process.ExitCode:X8}). Close the app and retry.");
+                    }
                     remainingChecks=40;
                     watcher.Start();
                     break;
@@ -222,7 +238,7 @@ public partial class AppsWindow : Window
         }
         catch(Exception ex)
         {
-            var message=ex.Message;
+            var message=Explain(ex);
             if(queue.Length>0 && pending.Count>0)
             {
                 try
@@ -230,7 +246,7 @@ public partial class AppsWindow : Window
                     apps=await Task.Run(InstalledApp.Read);
                     await ReviewLeftovers();
                 }
-                catch(Exception scanError){message+=" "+scanError.Message;}
+                catch(Exception scanError){message+=" "+Explain(scanError);}
             }
             Filter(this,new RoutedEventArgs());
             Summary.Text=Report.Text=message;

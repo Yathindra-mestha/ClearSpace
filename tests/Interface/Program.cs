@@ -11,6 +11,15 @@ foreach(var type in new[]{typeof(MainWindow),typeof(SchedulePanel),typeof(AppsWi
 var control=(FrameworkElement)Activator.CreateInstance(type,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,null,type==typeof(AppsWindow)?null:new[]{options},null);
 control.Measure(new Size(1000,700));
 void Check(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("PASS "+name);}
+if(control is MainWindow main){
+ var button=(System.Windows.Controls.Button)main.FindName("Uninstaller");
+ var host=(System.Windows.Controls.ContentControl)main.FindName("AppHost");
+ var cleanup=(FrameworkElement)main.FindName("CleanupPanel");
+ button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+ Check(host.Content is AppsWindow embedded && Window.GetWindow(embedded)==main && cleanup.Visibility==Visibility.Collapsed,"uninstaller embedded in main window");
+ button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+ Check(cleanup.Visibility==Visibility.Visible && host.Visibility==Visibility.Collapsed,"back to cleanup");
+}
 if(control is SchedulePanel sp){
  var frequency=(System.Windows.Controls.ListBox)sp.FindName("Frequency");
  var weekly=(FrameworkElement)sp.FindName("Weekly");

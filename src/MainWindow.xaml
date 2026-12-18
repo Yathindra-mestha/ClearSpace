@@ -74,11 +74,13 @@
           <Button x:Name="Scan" Content="Scan Junk" Background="#56DEC1" Foreground="#102622" FontWeight="SemiBold" Click="Check"/>
           <Button x:Name="Review" Content="Old files" Click="Personal"/>
           <Button x:Name="Copies" Content="Duplicates" Click="Personal"/>
-          <Button Content="Uninstaller" Click="ManageApps"/>
+          <Button x:Name="Uninstaller" Content="Uninstaller" Click="ManageApps"/>
         </StackPanel>
       </StackPanel>
     </DockPanel>
   </Border>
+  <Grid><ContentControl x:Name="AppHost" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+  <DockPanel x:Name="CleanupPanel">
   <ProgressBar DockPanel.Dock="Top" Height="2" x:Name="Busy" Foreground="#56DEC1" Background="#30353D" BorderThickness="0" Visibility="Hidden"/>
   <DockPanel DockPanel.Dock="Top" Margin="14,7,10,9">
     <Button x:Name="SkippedButton" DockPanel.Dock="Right" Click="ToggleSkipped" Visibility="Collapsed" Padding="9,3" Foreground="#FFD49C"/>
@@ -136,4 +138,5 @@
     </StackPanel>
   </Grid>
 </DockPanel>
+</Grid></DockPanel>
 </Window>

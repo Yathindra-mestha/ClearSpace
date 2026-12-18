@@ -7,10 +7,28 @@ static void Check(bool ok,string label)
     Console.WriteLine("PASS "+label);
 }
 
-if(args is ["--demo-uninstaller"]) return;
-var demo=new InstalledApp("demo","Demo","","",0,"","",$"\"{Environment.ProcessPath}\" --demo-uninstaller","");
-using(var process=System.Diagnostics.Process.Start(demo.Uninstaller())!)
-    Check(process.WaitForExit(10000) && process.ExitCode==0,"launch and wait for normal demo uninstaller");
+if(args is ["--demo-uninstaller",var demoId] && Guid.TryParseExact(demoId,"N",out _))
+{
+    Registry.CurrentUser.DeleteSubKey(InstalledApp.Root+@"\ClearSpaceNormal"+demoId);
+    return;
+}
+var token=Guid.NewGuid().ToString("N");
+var demoName="ClearSpaceNormal"+token;
+using(var key=Registry.CurrentUser.CreateSubKey(InstalledApp.Root+"\\"+demoName))
+{
+    key.SetValue("DisplayName",demoName);
+    key.SetValue("UninstallString",$"\"{Environment.ProcessPath}\" --demo-uninstaller {token}");
+}
+var normal=InstalledApp.Read().Single(a=>a.Name==demoName);
+using(var process=System.Diagnostics.Process.Start(normal.Uninstaller())!)
+    Check(process.WaitForExit(15000) && process.ExitCode==0 && !InstalledApp.Read().Any(a=>a.Id==normal.Id),"normal uninstall clears demo registration");
+const string code="BrechtSanders.WinLibs.POSIX.MSVCRT_Microsoft.Winget.Source_8wekyb3d8bbwe";
+var portable=normal with {Id="CurrentUser/Registry64/"+code,Command="winget uninstall --product-code "+code,
+    Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Microsoft\WinGet\Packages",code)};
+Check(portable.Uninstaller().ArgumentList.SequenceEqual(new[]{"uninstall","--product-code",code,"--exact","--disable-interactivity"}),"WinGet normal command");
+Check(portable.Uninstaller(true).ArgumentList.Contains("--force"),"WinGet force command");
+Check(!(portable with {Folder=Path.GetTempPath()}).Uninstaller(true).ArgumentList.Contains("--purge"),"no purge on unrelated folder");
+Check((portable with {Command=portable.Command+" --other"}).WinGetCode==null,"unexpected flags rejected");
 var name="ClearSpaceDemo"+Guid.NewGuid().ToString("N");
 var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 var install=Path.Combine(local,"Programs",name);

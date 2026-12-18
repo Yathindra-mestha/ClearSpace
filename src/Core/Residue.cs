@@ -62,7 +62,7 @@ internal record Residue(InstalledApp App,string Kind,string Target,RegistryHive 
                         key.GetValue(n) is string s && (s.Trim('"').TrimEnd('\\')+"\\").StartsWith(app.Folder.TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase))) continue;
                     result.Add(new(app,"Registry",path,hive,view));
                 }
-                catch(UnauthorizedAccessException) {}
+                catch(Exception ex) when(ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) {}
             }
         }
         return result;
