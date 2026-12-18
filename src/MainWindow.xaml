@@ -61,6 +61,7 @@
                 </Separator.Template>
               </Separator>
               <MenuItem Header="Windows Update cleanup" Click="Updates"/>
+              <MenuItem Header="Create desktop shortcut" Click="CreateDesktopShortcut"/>
             </ContextMenu>
           </Button.ContextMenu>
         </Button>

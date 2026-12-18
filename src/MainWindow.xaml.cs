@@ -156,6 +156,47 @@ public partial class MainWindow : Window
         selected.Foreground=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(16,38,34));
         selected.FontWeight=FontWeights.SemiBold;
     }
+    void CreateDesktopShortcut(object sender, RoutedEventArgs e)
+    {
+        object? shell = null;
+        object? shortcut = null;
+        try
+        {
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            if (!Directory.Exists(desktop) || Environment.ProcessPath is not string exe)
+                throw new IOException("Could not locate the desktop or ClearSpace.exe.");
+            var path = Path.Combine(desktop, "ClearSpace.lnk");
+            if (File.Exists(path) && MessageBox.Show(this,
+                "Replace the existing ClearSpace desktop shortcut with a shortcut to this version?",
+                "ClearSpace", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+
+            var type = Type.GetTypeFromProgID("WScript.Shell", true)!;
+            shell = Activator.CreateInstance(type)!;
+            shortcut = ((dynamic)shell).CreateShortcut(path);
+            dynamic link = shortcut;
+            link.TargetPath = exe;
+            link.Arguments = "";
+            link.WorkingDirectory = Path.GetDirectoryName(exe);
+            link.IconLocation = exe + ",0";
+            link.Description = "Open ClearSpace";
+            link.WindowStyle = 1;
+            link.Save();
+            if (!File.Exists(path)) throw new IOException("Windows did not save the shortcut.");
+            MessageBox.Show(this, "ClearSpace is now on your desktop.", "ClearSpace");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Could not create the desktop shortcut.\n" + ex.Message,
+                "ClearSpace", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            if (shortcut != null) Marshal.ReleaseComObject(shortcut);
+            if (shell != null) Marshal.ReleaseComObject(shell);
+        }
+    }
+
     void OpenTools(object sender,RoutedEventArgs e)
     {
         var b=(Button)sender;

@@ -29,3 +29,8 @@ dist/v16/*
 !dist/v16/release/
 dist/v16/release/*
 !dist/v16/release/ClearSpace.exe
+!dist/v17/
+dist/v17/*
+!dist/v17/release/
+dist/v17/release/*
+!dist/v17/release/ClearSpace.exe
